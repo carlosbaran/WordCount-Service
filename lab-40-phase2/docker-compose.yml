@@ -1,0 +1,36 @@
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+  wordcount_server:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    depends_on:
+      - redis
+    networks:
+      - app-network
+    restart: unless-stopped
+    hostname: wordcount_server
+    ports:
+      - "18861:18861"
+    environment:
+      - HOSTNAME=wordcount_server
+
+  client:
+    build: ./client
+    environment:
+      - STARTUP_DELAY_SECONDS=15
+      - KEEP_ALIVE_MINUTES=10
+    depends_on:
+      - wordcount_server
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

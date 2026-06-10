@@ -1,0 +1,77 @@
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+  server1:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    depends_on:
+      - redis
+    networks:
+      - app-network
+    restart: unless-stopped
+    hostname: server1
+    environment:
+      - HOSTNAME=server1
+
+  server2:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    depends_on:
+      - redis
+    networks:
+      - app-network
+    restart: unless-stopped
+    hostname: server2
+    environment:
+      - HOSTNAME=server2
+
+  server3:
+    build:
+      context: .
+      dockerfile: ./server/Dockerfile
+    depends_on:
+      - redis
+    networks:
+      - app-network
+    restart: unless-stopped
+    hostname: server3
+    environment:
+      - HOSTNAME=server3
+
+  load_balancer:
+    build: ./load_balancer
+    environment:
+      - LOAD_BALANCER_ALGORITHM=least_connections # round_robin or least_connections
+      - FRONTEND_PORT=8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - server1
+      - server2
+      - server3
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  client:
+    build: 
+      context: .
+      dockerfile: ./client/Dockerfile
+    environment:
+      - STARTUP_DELAY_SECONDS=20
+      - KEEP_ALIVE_MINUTES=10
+    depends_on:
+      - load_balancer
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
